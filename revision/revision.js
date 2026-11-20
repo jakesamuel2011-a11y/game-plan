@@ -18,7 +18,7 @@
 //  app.js calls initRevision(...) after login and reads sessionsFor() /
 //  upcomingTests() / paceSummary() for the Today plan and dashboard.
 // =============================================================
-import { SUBJECTS, PACKS, PACK_VERSION, REVISION_GOAL, SEED_TESTS, SEED_SESSIONS, allTopics, topicById, subjectByKey } from "./syllabus.js?v=11";
+import { SUBJECTS, PACKS, PACK_VERSION, REVISION_GOAL, SEED_TESTS, SEED_SESSIONS, allTopics, topicById, subjectByKey } from "./syllabus.js?v=12";
 import { renderPack, packModes, writtenWork } from "./packview.js?v=12";
 import { makePlanner, TOPIC_MINS, weekday } from "./dayplan.js?v=1";
 export { TOPIC_MINS };
@@ -75,10 +75,9 @@ export function upcomingTests() {
   const t = todayStr();
   return R.tests.filter(x => x.date >= t).sort((a, b) => a.date.localeCompare(b.date));
 }
-export function overdueSessions() {
-  const t = todayStr();
-  return R.sessions.filter(s => !s.done && s.date < t);
-}
+// Old fixed sessions (the 7–13 Nov plan) that were missed no longer count as pending:
+// the daily plan carries any unfinished topics forward instead.
+export function overdueSessions() { return []; }
 // Revision done between two dates (YYYY-MM-DD, inclusive): topic-rounds ticked,
 // plus finished planned sessions that don't cover a topic (e.g. past papers),
 // plus study sessions of 20+ minutes.
@@ -96,9 +95,14 @@ export function paceSummary() {
   const topics = allTopics();
   const total = topics.length * REVISION_GOAL.rounds;
   const done = topics.reduce((n, t) => n + (R.progress[t.id]?.r1?.done ? 1 : 0) + (R.progress[t.id]?.r2?.done ? 1 : 0), 0);
-  const start = new Date(REVISION_GOAL.start + "T00:00:00"), by = new Date(REVISION_GOAL.by + "T00:00:00"), now = new Date();
+  // Recounted from REVISION_GOAL.recalibrated: rounds done before that day are the base,
+  // and the rest is spread evenly from there to the goal date.
+  const from = REVISION_GOAL.recalibrated || REVISION_GOAL.start;
+  const base = topics.reduce((n, t) => n + ["r1", "r2"].filter(r => R.progress[t.id]?.[r]?.done && (R.progress[t.id][r].at || "") < from).length, 0);
+  // Measured at the start of today, so today's topics are still ahead of him, not "behind".
+  const start = new Date(from + "T00:00:00"), by = new Date(REVISION_GOAL.by + "T00:00:00"), now = new Date(todayStr() + "T00:00:00");
   const frac = Math.min(1, Math.max(0, (now - start) / (by - start)));
-  const expected = Math.round(total * frac);
+  const expected = Math.round(base + (total - base) * frac);
   const weeksLeft = Math.max(1, Math.ceil((by - now) / (7 * 864e5)));
   return {
     total, done, expected, behind: Math.max(0, expected - done),
@@ -773,9 +777,9 @@ function renderHome(el) {
   // Sessions: missed + next 7 days, then recently done
   const sl = el.querySelector("#rvSess");
   const horizon = addDays(t, 7);
-  const open = R.sessions.filter(s => !s.done && s.date <= horizon).sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot));
+  const open = R.sessions.filter(s => !s.done && s.date >= t && s.date <= horizon).sort((a, b) => (a.date + a.slot).localeCompare(b.date + b.slot));
   const recent = R.sessions.filter(s => s.done).sort((a, b) => (b.doneAt || b.date).localeCompare(a.doneAt || a.date)).slice(0, 3);
-  if (!open.length) sl.innerHTML = `<p class="muted small">No sessions planned for the next 7 days. Use the Round buttons in each subject to log revision.</p>`;
+  if (!open.length) sl.innerHTML = `<p class="muted small">No fixed sessions planned. Jake's daily topics are in the Today tab (📖 Today's revision), ticked off by doing their practice.</p>`;
   open.forEach(s => sl.appendChild(sessionEl(s)));
   if (recent.length) { sl.insertAdjacentHTML("beforeend", `<div class="muted small" style="margin-top:6px">Recently done</div>`); recent.forEach(s => sl.appendChild(sessionEl(s))); }
 

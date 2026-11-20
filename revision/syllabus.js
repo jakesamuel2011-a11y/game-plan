@@ -10,7 +10,9 @@
 // =============================================================
 
 // Goal: every topic revised twice (Round 1 + Round 2) by Sun 31 Jan.
-export const REVISION_GOAL = { start: "2026-11-07", by: "2027-01-31", rounds: 2 };
+// recalibrated: the pace is recounted from this date. Rounds done before it are the starting
+// point, and what's left is spread evenly over the days that remain (set 20 Nov 2026).
+export const REVISION_GOAL = { start: "2026-11-07", by: "2027-01-31", rounds: 2, recalibrated: "2026-11-20" };
 
 // Bump when a pack JSON changes so browsers fetch the new copy.
 export const PACK_VERSION = 4;
