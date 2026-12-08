@@ -18,7 +18,7 @@
 //  app.js calls initRevision(...) after login and reads sessionsFor() /
 //  upcomingTests() / paceSummary() for the Today plan and dashboard.
 // =============================================================
-import { SUBJECTS, PACKS, PACK_VERSION, REVISION_GOAL, SEED_TESTS, SEED_SESSIONS, allTopics, topicById, subjectByKey } from "./syllabus.js?v=12";
+import { SUBJECTS, PACKS, PACK_VERSION, REVISION_GOAL, SEED_TESTS, SEED_SESSIONS, allTopics, topicById, subjectByKey } from "./syllabus.js?v=13";
 import { renderPack, packModes, writtenWork } from "./packview.js?v=12";
 import { makePlanner, TOPIC_MINS, weekday } from "./dayplan.js?v=1";
 export { TOPIC_MINS };
@@ -873,6 +873,12 @@ function renderSubject(el, s) {
       it.innerHTML = `<input type="checkbox" ${pr.pts?.[i] ? "checked" : ""}/> <span>${esc(p)}</span>`;
       it.querySelector("input").onchange = () => togglePoint(tp.id, i);
       pts.appendChild(it);
+      // Optional key rules / things to remember for this point (topic.notes[i]).
+      if (tp.notes?.[i]?.length) {
+        const nd = document.createElement("details"); nd.className = "rv-ptnotes";
+        nd.innerHTML = `<summary>📌 Key rules &amp; things to remember</summary><ul class="pk-ul">${tp.notes[i].map(n => `<li>${esc(n)}</li>`).join("")}</ul>`;
+        pts.appendChild(nd);
+      }
     });
     if (view.open === tp.id) row.querySelector("details").open = true;
     row.querySelector("details").addEventListener("toggle", (e) => { view.open = e.target.open ? tp.id : null; });

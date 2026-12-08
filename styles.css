@@ -347,3 +347,7 @@ details summary{list-style-position:inside}
 .rv-today .rv-conf{flex-basis:100%}
 .rv-offbtn{margin-top:6px}
 .rv-proj{margin-top:6px}
+/* Key rules under a must-know checklist point */
+.rv-ptnotes{margin:0 0 8px 28px;font-size:.85rem}
+.rv-ptnotes summary{cursor:pointer;color:var(--accent);font-size:.8rem}
+.rv-ptnotes .pk-ul{margin:6px 0 0}
